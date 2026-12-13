@@ -33,9 +33,18 @@ jobs:
             cmake \
             dpkg-dev \
             g++ \
+            libasound2-dev \
+            libatk1.0-dev \
+            libatk-bridge2.0-dev \
+            libatspi2.0-dev \
             libdrm-dev \
+            libnspr4-dev \
+            libnss3-dev \
             libobs-dev \
             libx11-dev \
+            libxcomposite-dev \
+            libxdamage-dev \
+            libxrandr-dev \
             nlohmann-json3-dev \
             ninja-build \
             pkg-config \
@@ -60,6 +69,18 @@ jobs:
       - name: Build
         run: cmake --build build --parallel 2
 
+      - name: Check linked dependencies
+        run: |
+          set -o pipefail
+          for binary in build/obs-browser.so build/obs-browser-page; do
+            echo "Checking $binary"
+            ldd -r "$binary" 2>&1 | tee /tmp/ldd-check.log
+            if grep -Eq 'not found|undefined symbol' /tmp/ldd-check.log; then
+              echo "Unresolved runtime dependency in $binary"
+              exit 1
+            fi
+          done
+
       - name: Package Debian archive
         run: |
           DESTDIR="$PWD/package" cmake --install build
@@ -70,7 +91,7 @@ jobs:
           Section: video
           Priority: optional
           Architecture: amd64
-          Depends: obs-studio
+          Depends: obs-studio, libasound2t64, libatk1.0-0t64, libatk-bridge2.0-0t64, libatspi2.0-0t64, libnspr4, libnss3, libxcomposite1, libxdamage1, libxrandr2
           Maintainer: seeedl1ng
           Description: OBS Studio Browser Source plugin for Debian Forky
           EOF
