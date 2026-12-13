@@ -36,6 +36,9 @@ find_package(libobs REQUIRED)
 find_package(obs-frontend-api REQUIRED)
 find_package(obs-websocket-api REQUIRED)
 
+# Browser Source itself uses Qt Widgets (QApplication, QToolTip), even without Browser Panels.
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
 # Add source and build directory to include path for proper header detection
 set(CMAKE_INCLUDE_CURRENT_DIR TRUE)
 
@@ -69,7 +72,7 @@ target_sources(
 target_include_directories(obs-browser PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/deps")
 
 target_compile_features(obs-browser PRIVATE cxx_std_17)
-target_link_libraries(obs-browser PRIVATE OBS::libobs OBS::obs-frontend-api OBS::obs-websocket-api nlohmann_json::nlohmann_json)
+target_link_libraries(obs-browser PRIVATE OBS::libobs OBS::obs-frontend-api OBS::obs-websocket-api nlohmann_json::nlohmann_json Qt6::Widgets)
 
 include(ObsHelpers)
 
