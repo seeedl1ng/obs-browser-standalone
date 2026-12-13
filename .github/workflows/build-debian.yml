@@ -1,0 +1,84 @@
+name: Build Debian OBS Browser
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/build-debian.yml'
+      - '**.cpp'
+      - '**.hpp'
+      - '**.h'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'data/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Debian Forky x86_64 (OBS 32.2.x)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:forky
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates \
+            cmake \
+            dpkg-dev \
+            g++ \
+            libdrm-dev \
+            libobs-dev \
+            libx11-dev \
+            nlohmann-json3-dev \
+            ninja-build \
+            pkg-config
+
+      - name: Checkout sources
+        uses: actions/checkout@v4
+
+      - name: Show target OBS development package version
+        run: |
+          dpkg-query -W -f='${Version}\n' libobs-dev
+          dpkg-query -W -f='${Version}\n' obs-studio 2>/dev/null || true
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DENABLE_BROWSER=ON \
+            -DENABLE_BROWSER_PANELS=OFF
+
+      - name: Build
+        run: cmake --build build --parallel 2
+
+      - name: Package Debian archive
+        run: |
+          DESTDIR="$PWD/package" cmake --install build
+          mkdir -p package/DEBIAN
+          cat > package/DEBIAN/control <<'EOF'
+          Package: obs-browser-standalone
+          Version: 2.26.1-1
+          Section: video
+          Priority: optional
+          Architecture: amd64
+          Depends: obs-studio
+          Maintainer: seeedl1ng
+          Description: OBS Studio Browser Source plugin for Debian Forky
+          EOF
+          dpkg-deb --build package obs-browser-standalone-debian-forky-amd64.deb
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: obs-browser-debian-forky-amd64
+          path: obs-browser-standalone-debian-forky-amd64.deb
+          if-no-files-found: error
+          retention-days: 14
