@@ -1,5 +1,3 @@
-find_package(Qt6 REQUIRED Widgets)
-
 add_library(browser-panels INTERFACE)
 add_library(OBS::browser-panels ALIAS browser-panels)
 
@@ -15,7 +13,7 @@ target_sources(
           panel/browser-panel-client.cpp panel/browser-panel-client.hpp panel/browser-panel-internal.hpp
           panel/browser-panel.cpp)
 
-target_link_libraries(obs-browser PRIVATE OBS::browser-panels Qt::Widgets)
+target_link_libraries(obs-browser PRIVATE OBS::browser-panels Qt6::Widgets)
 
 set_target_properties(
   obs-browser
